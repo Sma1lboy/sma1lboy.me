@@ -13,6 +13,8 @@ export type BlogBlock =
   | { type: "list"; ordered: boolean; items: string[] }
   | { type: "hr" };
 
+export type BlogLang = "en" | "zh";
+
 export interface BlogPost {
   slug: string;
   title: string;
@@ -40,6 +42,13 @@ interface Frontmatter {
 }
 
 const rawModules = import.meta.glob("../content/blog/*.md", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+
+/** scripts/translate-blog.ts 生成的中文版,文件名和英文原文相同 */
+const zhModules = import.meta.glob("../content/blog/zh/*.md", {
   query: "?raw",
   import: "default",
   eager: true,
@@ -247,41 +256,54 @@ function estimateWords(body: string): number {
   return latinWords + Math.round(cjkChars / 1.5);
 }
 
-const ALL_POSTS: BlogPost[] = Object.entries(rawModules)
-  .map(([filePath, raw]) => {
-    const fileSlug = filePath.split("/").pop()?.replace(/\.md$/i, "") ?? "post";
-    const { meta, body } = parseFrontmatter(raw);
-    const { blocks, toc } = parseMarkdown(body);
-    const wordCount = estimateWords(body);
-    const readingMinutes = Math.max(1, Math.round(wordCount / 220));
+function parsePost([filePath, raw]: [string, string]): BlogPost {
+  const fileSlug = filePath.split("/").pop()?.replace(/\.md$/i, "") ?? "post";
+  const { meta, body } = parseFrontmatter(raw);
+  const { blocks, toc } = parseMarkdown(body);
+  const wordCount = estimateWords(body);
+  const readingMinutes = Math.max(1, Math.round(wordCount / 220));
 
-    return {
-      slug: meta.slug ?? fileSlug,
-      title: meta.title ?? fileSlug,
-      subtitle: meta.subtitle ?? "",
-      date: meta.date ?? "2026-01-01",
-      cover: meta.cover,
-      tags: meta.tags ?? [],
-      xUrl: meta.xUrl,
-      draft: meta.draft ?? false,
-      wordCount,
-      readingMinutes,
-      toc,
-      blocks,
-    };
-  })
+  return {
+    slug: meta.slug ?? fileSlug,
+    title: meta.title ?? fileSlug,
+    subtitle: meta.subtitle ?? "",
+    date: meta.date ?? "2026-01-01",
+    cover: meta.cover,
+    tags: meta.tags ?? [],
+    xUrl: meta.xUrl,
+    draft: meta.draft ?? false,
+    wordCount,
+    readingMinutes,
+    toc,
+    blocks,
+  };
+}
+
+const ALL_POSTS: BlogPost[] = Object.entries(rawModules)
+  .map(parsePost)
   .sort((a, b) => b.date.localeCompare(a.date));
 
-export function getPublishedPosts(): BlogPost[] {
-  return ALL_POSTS.filter((p) => !p.draft);
+/** 中文版只贡献标题、副标题和正文;slug、日期、封面、标签、草稿状态以英文原文为准。 */
+const ZH_BY_SLUG = new Map(
+  Object.entries(zhModules)
+    .map(parsePost)
+    .map((zh) => [zh.slug, zh]),
+);
+
+function localize(post: BlogPost, lang: BlogLang): BlogPost {
+  const zh = lang === "zh" ? ZH_BY_SLUG.get(post.slug) : undefined;
+  if (!zh) return post;
+  const { title, subtitle, wordCount, readingMinutes, toc, blocks } = zh;
+  return { ...post, title, subtitle, wordCount, readingMinutes, toc, blocks };
 }
 
-export function getAllPosts(): BlogPost[] {
-  return ALL_POSTS;
+export function getPublishedPosts(lang: BlogLang = "en"): BlogPost[] {
+  return ALL_POSTS.filter((p) => !p.draft).map((p) => localize(p, lang));
 }
 
-export function getPostBySlug(slug: string): BlogPost | undefined {
-  return ALL_POSTS.find((p) => p.slug === slug);
+export function getPostBySlug(slug: string, lang: BlogLang = "en"): BlogPost | undefined {
+  const post = ALL_POSTS.find((p) => p.slug === slug);
+  return post && localize(post, lang);
 }
 
 export function formatBlogDate(iso: string): string {

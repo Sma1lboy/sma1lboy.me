@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { formatBlogDate, getPublishedPosts } from "@/lib/blog";
 import { BlogShell } from "./BlogShell";
+import { useBlogLang } from "./lang";
 import { BLOG_CAPS, BLOG_PALETTE, BLOG_PAPER } from "./tokens";
 
 const PIXEL_COLS = 48;
@@ -63,7 +64,8 @@ function PixelCover({ src }: { src: string }) {
 }
 
 export default function BlogIndexPage() {
-  const posts = useMemo(() => getPublishedPosts(), []);
+  const lang = useBlogLang();
+  const posts = useMemo(() => getPublishedPosts(lang), [lang]);
 
   useEffect(() => {
     const prev = document.title;

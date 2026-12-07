@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { MONO } from "../homes/ascii/data";
+import { setBlogLang, useBlogLang } from "./lang";
 import { BLOG_CAPS, BLOG_PALETTE, BLOG_PAPER } from "./tokens";
 
 interface BlogShellProps {
@@ -20,6 +21,8 @@ export function BlogShell({
   footerPath,
   children,
 }: BlogShellProps) {
+  const lang = useBlogLang();
+
   useEffect(() => {
     const prev = document.body.style.background;
     document.body.style.background = BLOG_PALETTE.paper;
@@ -30,6 +33,7 @@ export function BlogShell({
 
   return (
     <div
+      lang={lang === "zh" ? "zh-CN" : "en"}
       className="min-h-[100dvh] text-[13px] leading-[1.65] sm:text-[14px]"
       style={
         {
@@ -63,7 +67,23 @@ export function BlogShell({
             </span>
             <span className="hidden sm:inline">{sectionLabel}</span>
           </div>
-          <div className="flex items-center gap-[2ch]">{rightMeta ?? <span>SMA1LBOY.ME</span>}</div>
+          <div className="flex items-center gap-[2ch]">
+            {rightMeta ?? <span>SMA1LBOY.ME</span>}
+            <span className="flex items-center gap-[1ch]">
+              {(["en", "zh"] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setBlogLang(code)}
+                  aria-pressed={lang === code}
+                  className="cursor-pointer transition-colors hover:text-[var(--red)]"
+                  style={{ color: lang === code ? BLOG_PAPER.ink : BLOG_PAPER.dim }}
+                >
+                  {code === "en" ? "EN" : "中文"}
+                </button>
+              ))}
+            </span>
+          </div>
         </header>
 
         <main className="flex-1">{children}</main>

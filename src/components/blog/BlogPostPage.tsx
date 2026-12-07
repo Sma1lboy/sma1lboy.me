@@ -11,6 +11,7 @@ import {
 import { MONO } from "../homes/ascii/data";
 import { BlogShell } from "./BlogShell";
 import { InlineMarkdown } from "./InlineMarkdown";
+import { useBlogLang } from "./lang";
 import { PostStats } from "./PostStats";
 import { BLOG_CAPS, BLOG_HOVER_BG, BLOG_PAPER, BLOG_PROSE_FONT } from "./tokens";
 
@@ -249,8 +250,9 @@ function BlockRenderer({
 }
 
 export default function BlogPostPage({ slug }: { slug: string }) {
-  const post = useMemo(() => getPostBySlug(slug), [slug]);
-  const published = useMemo(() => getPublishedPosts(), []);
+  const lang = useBlogLang();
+  const post = useMemo(() => getPostBySlug(slug, lang), [slug, lang]);
+  const published = useMemo(() => getPublishedPosts(lang), [lang]);
   const activeId = useActiveHeading(post?.toc ?? []);
   const readPct = useReadProgress();
   const [zoomed, setZoomed] = useState<{ src: string; caption: string } | null>(null);
