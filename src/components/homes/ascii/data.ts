@@ -39,7 +39,16 @@ export const BIO =
 
 /** 站内其他页面。全是真实路由 */
 export const INTERNAL = [
-  { to: "/apps", title: "apps", pitch: "interactive toys: a retro typewriter, a 3D receipt with cloth physics" },
+  {
+    to: "/blog",
+    title: "blog",
+    pitch: "long-form writing on coding agents, terminals, and systems",
+  },
+  {
+    to: "/apps",
+    title: "apps",
+    pitch: "interactive toys: a retro typewriter, a 3D receipt with cloth physics",
+  },
   { to: "/cmt", title: "thoughts", pitch: "short notes on what I'm building and what I got wrong" },
   { to: "/api", title: "api", pitch: "this site's data as JSON endpoints" },
 ] as const;

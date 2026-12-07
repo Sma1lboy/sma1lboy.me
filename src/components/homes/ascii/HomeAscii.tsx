@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useReducedMotion } from "framer-motion";
+import { formatBlogDate, getPublishedPosts } from "../../../lib/blog";
 import {
   BIO,
   INTERNAL,
@@ -52,7 +53,8 @@ const caps = "text-[11px] leading-[1.4] tracking-[0.08em] uppercase";
 /** 可点的行/格悬停底色:分隔线色压到 22%,比纸色略亮一档,不引入新颜色 */
 const HOVER_BG = "hover:bg-[color-mix(in_srgb,var(--rule)_22%,var(--paper))]";
 /** 出血行的底部虚线:画在 ::after 上并收回 12px,和栅格边缘对齐 */
-const ROW_RULE = "after:absolute after:inset-x-3 after:bottom-0 after:border-b after:border-dashed after:border-[var(--rule)]";
+const ROW_RULE =
+  "after:absolute after:inset-x-3 after:bottom-0 after:border-b after:border-dashed after:border-[var(--rule)]";
 /** 列表行的元信息统一成 "星/备注 · 语言 · 年份":原来没星没语言时才退到年份,同一列里有的写 6★ 有的写 2026,读不齐 */
 const withYear = (e: Entry) => [metaOf(e), e.year].filter(Boolean).join(" · ");
 
@@ -60,15 +62,24 @@ const withYear = (e: Entry) => [metaOf(e), e.year].filter(Boolean).join(" · ");
 const TOC = [
   ["00", "name", "NAME"],
   ["01", "shipped", "SHIPPED"],
-  ["02", "builds", "MORE BUILDS"],
-  ["03", "skills", "SKILLS"],
-  ["04", "history", "HISTORY"],
-  ["05", "lab", "BUGS"],
-  ["06", "see-also", "SEE ALSO"],
+  ["02", "writing", "WRITING"],
+  ["03", "builds", "MORE BUILDS"],
+  ["04", "skills", "SKILLS"],
+  ["05", "history", "HISTORY"],
+  ["06", "lab", "BUGS"],
+  ["07", "see-also", "SEE ALSO"],
 ] as const;
 
 /** 字符画:纯装饰,aria-hidden。hover:放在 .group 里时悬停变亮;带底色,压在点阵上不透底 */
-function Art({ lines, className = "", hover }: { lines?: string[]; className?: string; hover?: boolean }) {
+function Art({
+  lines,
+  className = "",
+  hover,
+}: {
+  lines?: string[];
+  className?: string;
+  hover?: boolean;
+}) {
   if (!lines) return null;
   return (
     <pre
@@ -106,10 +117,16 @@ function Sec({
         {/* 大号编号压成分隔线的颜色:左栏有了分量,又不和标题抢。
             窄屏没有左栏,编号叠在标题上面每节白占一大截高度:改成和标题并排,lg 起再叠起来 */}
         <div className="flex items-baseline gap-[2ch] lg:block">
-          <p aria-hidden="true" className="text-[clamp(2.4rem,6vw,5.5rem)] leading-[0.85] font-bold tracking-[-0.06em]" style={{ color: PAPER.rule }}>
+          <p
+            aria-hidden="true"
+            className="text-[clamp(2.4rem,6vw,5.5rem)] leading-[0.85] font-bold tracking-[-0.06em]"
+            style={{ color: PAPER.rule }}
+          >
             {n}
           </p>
-          <h2 className="text-[clamp(1.5rem,2.6vw,2.1rem)] leading-none font-bold tracking-[-0.03em] lg:mt-3">{title}</h2>
+          <h2 className="text-[clamp(1.5rem,2.6vw,2.1rem)] leading-none font-bold tracking-[-0.03em] lg:mt-3">
+            {title}
+          </h2>
         </div>
         {note && (
           <p className={`mt-3 ${caps}`} style={{ color: PAPER.dim }}>
@@ -176,14 +193,30 @@ function useActiveSection() {
 }
 
 /** 表格行:左栏名字 + 元信息,右栏一句话。两栏比三栏少折行,行高也齐。整行是链接,悬停时名字变橙、说明变亮 */
-function Row({ name, pitch, meta, href, live }: { name: string; pitch: string; meta?: string; href?: string; live?: boolean }) {
+function Row({
+  name,
+  pitch,
+  meta,
+  href,
+  live,
+}: {
+  name: string;
+  pitch: string;
+  meta?: string;
+  href?: string;
+  live?: boolean;
+}) {
   const body = (
     <>
       <span className="min-w-0">
         <span className="font-bold transition-colors group-hover:text-[var(--red)]">
           {name}
           {live && (
-            <span className="ml-[1ch] align-middle text-[10px]" style={{ color: PAPER.red }} title="live">
+            <span
+              className="ml-[1ch] align-middle text-[10px]"
+              style={{ color: PAPER.red }}
+              title="live"
+            >
               ●
             </span>
           )}
@@ -192,14 +225,22 @@ function Row({ name, pitch, meta, href, live }: { name: string; pitch: string; m
           {meta}
         </span>
       </span>
-      <span className="text-[var(--dim)] transition-colors group-hover:text-[var(--ink)]">{pitch}</span>
+      <span className="text-[var(--dim)] transition-colors group-hover:text-[var(--ink)]">
+        {pitch}
+      </span>
     </>
   );
   // 悬停整行垫一层很淡的分隔线色:只靠名字变橙,在长说明旁边几乎看不出来;-mx/px 让底色出血、文字不动。
   // 虚线不能跟着出血,否则会伸出栅格 12px:画在 ::after 上,左右收回 px-3
   const cls = `group relative -mx-3 grid gap-x-8 gap-y-1 px-3 py-4 transition-colors sm:grid-cols-[minmax(0,26ch)_minmax(0,1fr)] sm:items-baseline ${ROW_RULE} ${href ? HOVER_BG : ""}`;
   return href ? (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={cls} style={{ borderColor: PAPER.rule }}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cls}
+      style={{ borderColor: PAPER.rule }}
+    >
       {body}
     </a>
   ) : (
@@ -251,7 +292,13 @@ function Commit({
         {lane === 0 ? line(0, last) : line(2, last)}
         <span
           className="absolute top-[0.15em] leading-none"
-          style={{ left: `${lane * 2}ch`, width: "1ch", textAlign: "center", color: head ? PAPER.red : PAPER.ink, background: PAPER.paper }}
+          style={{
+            left: `${lane * 2}ch`,
+            width: "1ch",
+            textAlign: "center",
+            color: head ? PAPER.red : PAPER.ink,
+            background: PAPER.paper,
+          }}
         >
           {head ? "●" : "*"}
         </span>
@@ -306,10 +353,16 @@ function More() {
       aria-hidden="true"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-10 hidden pt-8 transition-opacity duration-300 sm:block"
       // 底下垫一条淡进纸色的带:正文从它下面滚过去先淡掉,状态条不会压在标题上
-      style={{ opacity: st.show ? 1 : 0, background: `linear-gradient(to top, ${PAPER.paper} 55%, transparent)` }}
+      style={{
+        opacity: st.show ? 1 : 0,
+        background: `linear-gradient(to top, ${PAPER.paper} 55%, transparent)`,
+      }}
     >
       <div className={`mx-auto w-full max-w-[1280px] px-10 pb-5 ${caps}`}>
-        <span className="px-[1ch] tabular-nums" style={{ background: PAPER.ink, color: PAPER.paper }}>
+        <span
+          className="px-[1ch] tabular-nums"
+          style={{ background: PAPER.ink, color: PAPER.paper }}
+        >
           --More--({st.pct}%)
         </span>
       </div>
@@ -321,6 +374,7 @@ export function HomeAscii() {
   const still = !!useReducedMotion();
   const T = NIGHT;
   const active = useActiveSection();
+  const posts = getPublishedPosts();
 
   useEffect(() => {
     const prev = document.body.style.background;
@@ -384,8 +438,18 @@ export function HomeAscii() {
                 tools
               </p>
               <p className="pointer-events-auto mt-3 flex gap-x-[2ch]">
+                <Link to="/blog" className="hover:underline" style={{ color: PAPER.red }}>
+                  blog→
+                </Link>
                 {socials.map((l) => (
-                  <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: PAPER.red }}>
+                  <a
+                    key={l.label}
+                    href={l.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline"
+                    style={{ color: PAPER.red }}
+                  >
                     {l.label}↗
                   </a>
                 ))}
@@ -394,7 +458,11 @@ export function HomeAscii() {
             {/* 黑洞压在右下角出血,说明字落在盘面上;垫一块羽化的底色才读得清,硬边方块会切断盘面 */}
             <div
               className={`text-right ${caps}`}
-              style={{ color: PAPER.dim, background: PAPER.paper, boxShadow: `0 0 28px 22px ${PAPER.paper}` }}
+              style={{
+                color: PAPER.dim,
+                background: PAPER.paper,
+                boxShadow: `0 0 28px 22px ${PAPER.paper}`,
+              }}
             >
               <p>fig.01 — black hole</p>
               {!still && <p className="hidden sm:block">swipe to brush</p>}
@@ -414,191 +482,282 @@ export function HomeAscii() {
       />
       {/* ══ 正文:和海报同宽同栅格的手册页 ══ */}
       <ActiveSec.Provider value={active}>
-      {/* 键盘焦点:浏览器默认灰环 oklch(0.45) 压在 #101010 上几乎看不见;正文链接统一换成强调橙,往里收 2px 不被格子线吃掉 */}
-      <div className="mx-auto w-full max-w-[1280px] px-6 sm:px-10 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:-outline-offset-2 [&_a:focus-visible]:outline-[var(--red)] [&_a:focus-visible]:outline-solid">
-        <header className={`flex justify-between gap-4 pt-10 pb-4 ${caps}`} style={{ color: PAPER.dim }}>
-          <span>SMA1LBOY(1)</span>
-          <span className="hidden sm:inline">General Commands Manual</span>
-          <span>SMA1LBOY(1)</span>
-        </header>
+        {/* 键盘焦点:浏览器默认灰环 oklch(0.45) 压在 #101010 上几乎看不见;正文链接统一换成强调橙,往里收 2px 不被格子线吃掉 */}
+        <div className="mx-auto w-full max-w-[1280px] px-6 sm:px-10 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:-outline-offset-2 [&_a:focus-visible]:outline-[var(--red)] [&_a:focus-visible]:outline-solid">
+          <header
+            className={`flex justify-between gap-4 pt-10 pb-4 ${caps}`}
+            style={{ color: PAPER.dim }}
+          >
+            <span>SMA1LBOY(1)</span>
+            <span className="hidden sm:inline">General Commands Manual</span>
+            <span>SMA1LBOY(1)</span>
+          </header>
 
-        <Sec n="00" id="name" title="NAME">
-          {/* 简介右边原来是空的:职位/地点挪上来,和简介顶对齐,小号大写像手册页的元信息 */}
-          {/* 46ch 要按简介自己的大字号算,所以宽度放在 <p> 上,不放在栅格列上(列的 ch 是 14px 的) */}
-          <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:gap-10">
-            <p className="max-w-[46ch] text-[clamp(1.05rem,1.6vw,1.35rem)] leading-[1.5]">{BIO}</p>
-            <p className={`md:pt-2 md:text-right ${caps}`} style={{ color: PAPER.dim }}>
-              {current?.title}
-              <br />@ {current?.company}
-              <br />
-              {current?.location}
-            </p>
-          </div>
-          <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
-            {stats.map((s) => (
-              <div key={s.l} className="flex flex-col-reverse border-t pt-3" style={{ borderColor: PAPER.rule }}>
-                <dt className={`mt-2 ${caps}`} style={{ color: PAPER.dim }}>
-                  {s.l}
-                </dt>
-                <dd className="text-[clamp(1.6rem,3vw,2.4rem)] leading-none font-bold tracking-[-0.03em]">{s.n}</dd>
-              </div>
-            ))}
-          </dl>
-        </Sec>
-
-        <Sec n="01" id="shipped" title="SHIPPED" note={`${flagships.length} products, in use`}>
-          <div className="grid gap-px md:grid-cols-2" style={{ background: PAPER.rule }}>
-            {flagships.map((e) => (
-              <a
-                key={e.name}
-                href={e.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex flex-col"
-                style={{ background: PAPER.paper }}
-              >
-                {/* 字符画放进一块点阵底的"屏幕",贴满卡片顶部;悬停时画亮起来 */}
+          <Sec n="00" id="name" title="NAME">
+            {/* 简介右边原来是空的:职位/地点挪上来,和简介顶对齐,小号大写像手册页的元信息 */}
+            {/* 46ch 要按简介自己的大字号算,所以宽度放在 <p> 上,不放在栅格列上(列的 ch 是 14px 的) */}
+            <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:gap-10">
+              <p className="max-w-[46ch] text-[clamp(1.05rem,1.6vw,1.35rem)] leading-[1.5]">
+                {BIO}
+              </p>
+              <p className={`md:pt-2 md:text-right ${caps}`} style={{ color: PAPER.dim }}>
+                {current?.title}
+                <br />@ {current?.company}
+                <br />
+                {current?.location}
+              </p>
+            </div>
+            <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
+              {stats.map((s) => (
                 <div
-                  className="flex h-[9.5rem] items-center justify-center overflow-hidden border-b sm:h-[11.5rem]"
-                  style={{
-                    borderColor: PAPER.rule,
-                    backgroundImage: `radial-gradient(${PAPER.rule} 1px, transparent 1.2px)`,
-                    backgroundSize: "14px 14px",
-                    backgroundPosition: "7px 7px",
-                  }}
+                  key={s.l}
+                  className="flex flex-col-reverse border-t pt-3"
+                  style={{ borderColor: PAPER.rule }}
                 >
-                  <Art lines={ART[e.name]} hover className="px-3 py-2 text-[11px] sm:text-[12px]" />
+                  <dt className={`mt-2 ${caps}`} style={{ color: PAPER.dim }}>
+                    {s.l}
+                  </dt>
+                  <dd className="text-[clamp(1.6rem,3vw,2.4rem)] leading-none font-bold tracking-[-0.03em]">
+                    {s.n}
+                  </dd>
                 </div>
-                {/* 单列时卡片没有左右边线,文字缩进 24px 会和整页左边缘错开;两列(md)起才有格子边,才加内边距 */}
-                <div className="flex flex-1 flex-col px-0 py-6 md:p-8">
-                  <div className="mb-4 flex items-baseline justify-between gap-4">
-                    <span className="text-[1.15rem] font-bold transition-colors group-hover:text-[var(--red)]">{e.name} ↗</span>
-                    <span style={{ color: PAPER.dim }}>{e.year}</span>
+              ))}
+            </dl>
+          </Sec>
+
+          <Sec n="01" id="shipped" title="SHIPPED" note={`${flagships.length} products, in use`}>
+            <div className="grid gap-px md:grid-cols-2" style={{ background: PAPER.rule }}>
+              {flagships.map((e) => (
+                <a
+                  key={e.name}
+                  href={e.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex flex-col"
+                  style={{ background: PAPER.paper }}
+                >
+                  {/* 字符画放进一块点阵底的"屏幕",贴满卡片顶部;悬停时画亮起来 */}
+                  <div
+                    className="flex h-[9.5rem] items-center justify-center overflow-hidden border-b sm:h-[11.5rem]"
+                    style={{
+                      borderColor: PAPER.rule,
+                      backgroundImage: `radial-gradient(${PAPER.rule} 1px, transparent 1.2px)`,
+                      backgroundSize: "14px 14px",
+                      backgroundPosition: "7px 7px",
+                    }}
+                  >
+                    <Art
+                      lines={ART[e.name]}
+                      hover
+                      className="px-3 py-2 text-[11px] sm:text-[12px]"
+                    />
                   </div>
-                  <p className="flex-1">{e.pitch}</p>
-                  <p className={`mt-4 ${caps}`} style={{ color: PAPER.dim }}>
-                    {metaOf(e)}
-                    {e.live && <span style={{ color: PAPER.red }}> · live</span>}
-                  </p>
-                </div>
-              </a>
-            ))}
-          </div>
-        </Sec>
+                  {/* 单列时卡片没有左右边线,文字缩进 24px 会和整页左边缘错开;两列(md)起才有格子边,才加内边距 */}
+                  <div className="flex flex-1 flex-col px-0 py-6 md:p-8">
+                    <div className="mb-4 flex items-baseline justify-between gap-4">
+                      <span className="text-[1.15rem] font-bold transition-colors group-hover:text-[var(--red)]">
+                        {e.name} ↗
+                      </span>
+                      <span style={{ color: PAPER.dim }}>{e.year}</span>
+                    </div>
+                    <p className="flex-1">{e.pitch}</p>
+                    <p className={`mt-4 ${caps}`} style={{ color: PAPER.dim }}>
+                      {metaOf(e)}
+                      {e.live && <span style={{ color: PAPER.red }}> · live</span>}
+                    </p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </Sec>
 
-        <Sec n="02" id="builds" title="MORE BUILDS" note={`${builds.length} smaller tools`}>
-          {builds.map((e) => (
-            <Row key={e.name} name={e.name} pitch={e.pitch} meta={withYear(e)} href={e.href} live={e.live} />
-          ))}
-        </Sec>
-
-        <Sec n="03" id="skills" title="SKILLS" note="agent skills · SKILL.md">
-          {skills.map((e) => (
-            <Row key={e.name} name={e.name} pitch={e.pitch} meta={withYear(e)} href={e.href} />
-          ))}
-        </Sec>
-
-        <Sec n="04" id="history" title="HISTORY" note="git log --graph">
-          <ol>
-            {jobs.map((e, k) => (
-              <Commit
-                key={e.id}
-                lane={0}
-                head={!e.period.end}
-                name={e.company ?? ""}
-                title={e.title}
-                when={`${ym(e.period.start)} – ${e.period.end ? ym(e.period.end) : "now"}`}
-                href={e.url}
-                last={k === jobs.length - 1 && !schools.length}
-              />
-            ))}
-            {schools.length > 0 && (
-              <li aria-hidden="true" className="grid grid-cols-[5ch_minmax(0,1fr)] pb-2 leading-[1.4]">
-                <span className="relative">
-                  {/* 分叉画成一条真斜线,从主线(0.5ch)接到支线(2.5ch);主线到这里结束,支线接着往下 */}
-                  <svg className="absolute inset-y-0 left-0 h-full w-[3ch]" viewBox="0 0 3 1" preserveAspectRatio="none">
-                    <line x1="0.5" y1="0" x2="2.5" y2="1" stroke={PAPER.rule} strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                  </svg>
-                </span>
-                <span className={caps} style={{ color: PAPER.dim }}>
-                  branch: school
-                </span>
-              </li>
-            )}
-            {schools.map((e, k) => (
-              <Commit
-                key={e.id}
-                lane={1}
-                name={e.organization ?? ""}
-                title={e.title}
-                when={`${ym(e.period.start)} – ${ym(e.period.end)}`}
-                last={k === schools.length - 1}
-              />
-            ))}
-          </ol>
-        </Sec>
-
-        <Sec n="05" id="lab" title="BUGS" note={`${experiments.length} things built to see how they work`}>
-          <div className="grid gap-x-8 sm:grid-cols-2">
-            {experiments.map((e) => (
-              <a
-                key={e.name}
-                href={e.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`group relative -mx-3 block px-3 py-3 transition-colors ${ROW_RULE} ${HOVER_BG}`}
+          <Sec n="02" id="writing" title="WRITING" note={`${posts.length} essays · /blog`}>
+            {posts.slice(0, 5).map((p) => (
+              <Link
+                key={p.slug}
+                to="/blog/$slug"
+                params={{ slug: p.slug }}
+                className={`group relative -mx-3 grid gap-x-8 gap-y-1 px-3 py-4 transition-colors sm:grid-cols-[minmax(0,26ch)_minmax(0,1fr)] sm:items-baseline ${ROW_RULE} ${HOVER_BG}`}
               >
-                <span className="flex items-baseline justify-between gap-4">
-                  <span className="font-bold transition-colors group-hover:text-[var(--red)]">{e.name}</span>
-                  <span className={`whitespace-nowrap ${caps}`} style={{ color: PAPER.dim }}>
-                    {[e.lang, e.stars ? `${e.stars}★` : null].filter(Boolean).join(" · ")}
+                <span className="min-w-0">
+                  <span className="font-bold transition-colors group-hover:text-[var(--red)]">
+                    {p.title} →
+                  </span>
+                  <span className={`mt-1 block tabular-nums ${caps}`} style={{ color: PAPER.dim }}>
+                    {formatBlogDate(p.date)} · {p.readingMinutes} min
                   </span>
                 </span>
-                {/* 一行截断会把说明截在半句("fold the directory that…");放两行,还长就悬停看全文 */}
-                <span title={e.pitch} className="mt-0.5 line-clamp-2 text-[var(--dim)] transition-colors group-hover:text-[var(--ink)]">
-                  {e.pitch}
-                </span>
-              </a>
-            ))}
-          </div>
-        </Sec>
-
-        <Sec n="06" id="see-also" title="SEE ALSO">
-          {/* 宽屏左栏(标题+目录)比三个格子高,格子拉满整节高度,路径压在格子底部,不留一块空 */}
-          <div className="grid gap-px sm:grid-cols-3 lg:h-full" style={{ background: PAPER.rule }}>
-            {INTERNAL.map((p) => (
-              <Link key={p.to} to={p.to} className={`group flex flex-col bg-[var(--paper)] p-6 transition-colors ${HOVER_BG}`}>
-                <span className="text-[1.15rem] font-bold transition-colors group-hover:text-[var(--red)]">{p.title}(7) →</span>
-                <span className="mt-3 block text-[var(--dim)] transition-colors group-hover:text-[var(--ink)]">{p.pitch}</span>
-                {/* 只要格子并排(sm 起)就等高,路径一律压底;单列时 mt-auto 不起作用,pt-6 保底间距 */}
-                <span className={`mt-auto pt-6 ${caps}`} style={{ color: PAPER.rule }}>
-                  sma1lboy.me{p.to}
+                <span className="text-[var(--dim)] transition-colors group-hover:text-[var(--ink)]">
+                  {p.subtitle}
                 </span>
               </Link>
             ))}
-          </div>
-        </Sec>
+            <div className="pt-5">
+              <Link to="/blog" className={`hover:underline ${caps}`} style={{ color: PAPER.red }}>
+                all writing (/blog) →
+              </Link>
+            </div>
+          </Sec>
 
-        {/* 收尾像 less 翻到底:猫睡在状态栏上,状态栏是反白的 (END),同一行放站名和源码 */}
-        <footer className="border-t pt-14 pb-10" style={{ borderColor: PAPER.rule }}>
-          <Art lines={ART.cat} className="text-[12px]" />
-          <div className={`mt-1 flex flex-wrap items-center gap-x-[2ch] gap-y-2 border-t pt-3 ${caps}`} style={{ borderColor: PAPER.rule, color: PAPER.dim }}>
-            <span className="px-[1ch]" style={{ background: PAPER.ink, color: PAPER.paper }}>
-              (END)
-            </span>
-            <span>sma1lboy.me · {new Date().getFullYear()}</span>
-            <a
-              href="https://github.com/Sma1lboy/sma1lboy.me"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="ml-auto hover:underline"
-              style={{ color: PAPER.red }}
+          <Sec n="03" id="builds" title="MORE BUILDS" note={`${builds.length} smaller tools`}>
+            {builds.map((e) => (
+              <Row
+                key={e.name}
+                name={e.name}
+                pitch={e.pitch}
+                meta={withYear(e)}
+                href={e.href}
+                live={e.live}
+              />
+            ))}
+          </Sec>
+
+          <Sec n="04" id="skills" title="SKILLS" note="agent skills · SKILL.md">
+            {skills.map((e) => (
+              <Row key={e.name} name={e.name} pitch={e.pitch} meta={withYear(e)} href={e.href} />
+            ))}
+          </Sec>
+
+          <Sec n="05" id="history" title="HISTORY" note="git log --graph">
+            <ol>
+              {jobs.map((e, k) => (
+                <Commit
+                  key={e.id}
+                  lane={0}
+                  head={!e.period.end}
+                  name={e.company ?? ""}
+                  title={e.title}
+                  when={`${ym(e.period.start)} – ${e.period.end ? ym(e.period.end) : "now"}`}
+                  href={e.url}
+                  last={k === jobs.length - 1 && !schools.length}
+                />
+              ))}
+              {schools.length > 0 && (
+                <li
+                  aria-hidden="true"
+                  className="grid grid-cols-[5ch_minmax(0,1fr)] pb-2 leading-[1.4]"
+                >
+                  <span className="relative">
+                    {/* 分叉画成一条真斜线,从主线(0.5ch)接到支线(2.5ch);主线到这里结束,支线接着往下 */}
+                    <svg
+                      className="absolute inset-y-0 left-0 h-full w-[3ch]"
+                      viewBox="0 0 3 1"
+                      preserveAspectRatio="none"
+                    >
+                      <line
+                        x1="0.5"
+                        y1="0"
+                        x2="2.5"
+                        y2="1"
+                        stroke={PAPER.rule}
+                        strokeWidth="1"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    </svg>
+                  </span>
+                  <span className={caps} style={{ color: PAPER.dim }}>
+                    branch: school
+                  </span>
+                </li>
+              )}
+              {schools.map((e, k) => (
+                <Commit
+                  key={e.id}
+                  lane={1}
+                  name={e.organization ?? ""}
+                  title={e.title}
+                  when={`${ym(e.period.start)} – ${ym(e.period.end)}`}
+                  last={k === schools.length - 1}
+                />
+              ))}
+            </ol>
+          </Sec>
+
+          <Sec
+            n="06"
+            id="lab"
+            title="BUGS"
+            note={`${experiments.length} things built to see how they work`}
+          >
+            <div className="grid gap-x-8 sm:grid-cols-2">
+              {experiments.map((e) => (
+                <a
+                  key={e.name}
+                  href={e.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`group relative -mx-3 block px-3 py-3 transition-colors ${ROW_RULE} ${HOVER_BG}`}
+                >
+                  <span className="flex items-baseline justify-between gap-4">
+                    <span className="font-bold transition-colors group-hover:text-[var(--red)]">
+                      {e.name}
+                    </span>
+                    <span className={`whitespace-nowrap ${caps}`} style={{ color: PAPER.dim }}>
+                      {[e.lang, e.stars ? `${e.stars}★` : null].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  {/* 一行截断会把说明截在半句("fold the directory that…");放两行,还长就悬停看全文 */}
+                  <span
+                    title={e.pitch}
+                    className="mt-0.5 line-clamp-2 text-[var(--dim)] transition-colors group-hover:text-[var(--ink)]"
+                  >
+                    {e.pitch}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </Sec>
+
+          <Sec n="07" id="see-also" title="SEE ALSO">
+            {/* 宽屏左栏(标题+目录)比卡片高,格子拉满整节高度,路径压在格子底部,不留一块空 */}
+            <div
+              className="grid gap-px sm:grid-cols-2 lg:h-full lg:grid-cols-4"
+              style={{ background: PAPER.rule }}
             >
-              source ↗
-            </a>
-          </div>
-        </footer>
-      </div>
+              {INTERNAL.map((p) => (
+                <Link
+                  key={p.to}
+                  to={p.to}
+                  className={`group flex flex-col bg-[var(--paper)] p-6 transition-colors ${HOVER_BG}`}
+                >
+                  <span className="text-[1.15rem] font-bold transition-colors group-hover:text-[var(--red)]">
+                    {p.title}(7) →
+                  </span>
+                  <span className="mt-3 block text-[var(--dim)] transition-colors group-hover:text-[var(--ink)]">
+                    {p.pitch}
+                  </span>
+                  {/* 只要格子并排(sm 起)就等高,路径一律压底;单列时 mt-auto 不起作用,pt-6 保底间距 */}
+                  <span className={`mt-auto pt-6 ${caps}`} style={{ color: PAPER.rule }}>
+                    sma1lboy.me{p.to}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </Sec>
+
+          {/* 收尾像 less 翻到底:猫睡在状态栏上,状态栏是反白的 (END),同一行放站名和源码 */}
+          <footer className="border-t pt-14 pb-10" style={{ borderColor: PAPER.rule }}>
+            <Art lines={ART.cat} className="text-[12px]" />
+            <div
+              className={`mt-1 flex flex-wrap items-center gap-x-[2ch] gap-y-2 border-t pt-3 ${caps}`}
+              style={{ borderColor: PAPER.rule, color: PAPER.dim }}
+            >
+              <span className="px-[1ch]" style={{ background: PAPER.ink, color: PAPER.paper }}>
+                (END)
+              </span>
+              <span>sma1lboy.me · {new Date().getFullYear()}</span>
+              <a
+                href="https://github.com/Sma1lboy/sma1lboy.me"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ml-auto hover:underline"
+                style={{ color: PAPER.red }}
+              >
+                source ↗
+              </a>
+            </div>
+          </footer>
+        </div>
       </ActiveSec.Provider>
       <More />
     </div>

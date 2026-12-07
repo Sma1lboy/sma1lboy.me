@@ -13,7 +13,9 @@ import { Route as CmtRouteImport } from './routes/cmt'
 import { Route as ApiRouteImport } from './routes/api'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as AppsIndexRouteImport } from './routes/apps/index'
+import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as AppsTypewriterRouteImport } from './routes/apps/typewriter'
 import { Route as AppsReceiptRouteImport } from './routes/apps/receipt'
 
@@ -37,9 +39,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppsIndexRoute = AppsIndexRouteImport.update({
   id: '/apps/',
   path: '/apps/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppsTypewriterRoute = AppsTypewriterRouteImport.update({
@@ -62,7 +74,9 @@ export interface FileRoutesByFullPath {
   '/cmt': typeof CmtRoute
   '/apps/receipt': typeof AppsReceiptRoute
   '/apps/typewriter': typeof AppsTypewriterRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/apps': typeof AppsIndexRoute
+  '/blog': typeof BlogIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -71,7 +85,9 @@ export interface FileRoutesByTo {
   '/cmt': typeof CmtRoute
   '/apps/receipt': typeof AppsReceiptRoute
   '/apps/typewriter': typeof AppsTypewriterRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/apps': typeof AppsIndexRoute
+  '/blog': typeof BlogIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -81,7 +97,9 @@ export interface FileRoutesById {
   '/cmt': typeof CmtRoute
   '/apps/receipt': typeof AppsReceiptRoute
   '/apps/typewriter': typeof AppsTypewriterRoute
+  '/blog/$slug': typeof BlogSlugRoute
   '/apps/': typeof AppsIndexRoute
+  '/blog/': typeof BlogIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -92,7 +110,9 @@ export interface FileRouteTypes {
     | '/cmt'
     | '/apps/receipt'
     | '/apps/typewriter'
+    | '/blog/$slug'
     | '/apps'
+    | '/blog'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -101,7 +121,9 @@ export interface FileRouteTypes {
     | '/cmt'
     | '/apps/receipt'
     | '/apps/typewriter'
+    | '/blog/$slug'
     | '/apps'
+    | '/blog'
   id:
     | '__root__'
     | '/'
@@ -110,7 +132,9 @@ export interface FileRouteTypes {
     | '/cmt'
     | '/apps/receipt'
     | '/apps/typewriter'
+    | '/blog/$slug'
     | '/apps/'
+    | '/blog/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -120,7 +144,9 @@ export interface RootRouteChildren {
   CmtRoute: typeof CmtRoute
   AppsReceiptRoute: typeof AppsReceiptRoute
   AppsTypewriterRoute: typeof AppsTypewriterRoute
+  BlogSlugRoute: typeof BlogSlugRoute
   AppsIndexRoute: typeof AppsIndexRoute
+  BlogIndexRoute: typeof BlogIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -153,11 +179,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog/': {
+      id: '/blog/'
+      path: '/blog'
+      fullPath: '/blog'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/apps/': {
       id: '/apps/'
       path: '/apps'
       fullPath: '/apps'
       preLoaderRoute: typeof AppsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/apps/typewriter': {
@@ -184,7 +224,9 @@ const rootRouteChildren: RootRouteChildren = {
   CmtRoute: CmtRoute,
   AppsReceiptRoute: AppsReceiptRoute,
   AppsTypewriterRoute: AppsTypewriterRoute,
+  BlogSlugRoute: BlogSlugRoute,
   AppsIndexRoute: AppsIndexRoute,
+  BlogIndexRoute: BlogIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
