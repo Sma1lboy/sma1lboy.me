@@ -11,6 +11,7 @@ import {
 import { MONO } from "../homes/ascii/data";
 import { BlogShell } from "./BlogShell";
 import { InlineMarkdown } from "./InlineMarkdown";
+import { PostStats } from "./PostStats";
 import { BLOG_CAPS, BLOG_HOVER_BG, BLOG_PAPER, BLOG_PROSE_FONT } from "./tokens";
 
 function useActiveHeading(toc: BlogTocItem[]) {
@@ -478,6 +479,7 @@ export default function BlogPostPage({ slug }: { slug: string }) {
                 onZoom={(src, caption) => setZoomed({ src, caption })}
               />
             ))}
+            <PostStats slug={post.slug} />
           </div>
         </div>
 
