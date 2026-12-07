@@ -30,12 +30,12 @@ export interface Entry {
 /** 产品 —— 有落地页、给别人用的东西 */
 export const products: Entry[] = [
   {
-    name: "kobe",
-    href: "https://kobe.sma1lboy.me",
+    name: "rove",
+    href: "https://rove.run",
     pitch:
       "the agent multiplexer in your shell — fan out N coding agents into isolated git worktrees, compare, merge the winner",
-    repo: "https://github.com/Sma1lboy/kobe",
-    stars: 94,
+    repo: "https://github.com/Sma1lboy/rove",
+    stars: 194,
     lang: "TypeScript",
     year: "2026",
     live: true,
@@ -56,19 +56,6 @@ export const products: Entry[] = [
     cover: "codefox",
   },
   {
-    name: "coforce",
-    href: "https://coforce.sma1lboy.me",
-    pitch:
-      "job hunt on autopilot — discovers postings, tailors the resume, fills applications in your own Chrome, every file local",
-    repo: "https://github.com/Sma1lboy/coforce-apply",
-    stars: 4,
-    lang: "JavaScript",
-    year: "2026",
-    live: true,
-    tier: 1,
-    cover: "coforce",
-  },
-  {
     name: "convera",
     href: "https://convera.sma1lboy.me",
     pitch:
@@ -80,6 +67,19 @@ export const products: Entry[] = [
     live: true,
     tier: 1,
     cover: "convera",
+  },
+  {
+    name: "coforce",
+    href: "https://coforce.sma1lboy.me",
+    pitch:
+      "job hunt on autopilot — discovers postings, tailors the resume, fills applications in your own Chrome, every file local",
+    repo: "https://github.com/Sma1lboy/coforce-apply",
+    stars: 4,
+    lang: "JavaScript",
+    year: "2026",
+    live: true,
+    tier: 1,
+    cover: "coforce",
   },
   {
     name: "brand-studio",
@@ -205,9 +205,9 @@ export const skills: Entry[] = [
     tier: 2,
   },
   {
-    name: "kobe-plugins",
-    href: "https://github.com/Sma1lboy/kobe-plugins",
-    pitch: "official plugins for kobe",
+    name: "rove-plugins",
+    href: "https://github.com/Sma1lboy/rove-plugins",
+    pitch: "official plugins for rove",
     year: "2026",
     tier: 3,
   },
