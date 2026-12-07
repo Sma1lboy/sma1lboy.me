@@ -18,8 +18,5 @@ export const BLOG_CAPS = "text-[11px] leading-[1.4] tracking-[0.08em] uppercase"
 
 export const BLOG_HOVER_BG = "hover:bg-[color-mix(in_srgb,var(--rule)_22%,var(--paper))]";
 
-export const BLOG_ROW_RULE =
-  "after:absolute after:inset-x-3 after:bottom-0 after:border-b after:border-dashed after:border-[var(--rule)]";
-
 export const BLOG_PROSE_FONT =
   'ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif';
