@@ -13,6 +13,7 @@
     "prettier:fix": "prettier --write \"src/**/*.{js,jsx,ts,tsx,json,css,md}\" \"*.{js,jsx,ts,tsx,json,md}\"",
     "preview": "vite preview",
     "sync-blog": "bun run scripts/sync-blog.ts",
+    "translate-blog": "bun run scripts/translate-blog.ts",
     "prepare": "husky",
     "lint-staged": "lint-staged"
   },
