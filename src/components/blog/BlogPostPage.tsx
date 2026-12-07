@@ -470,7 +470,7 @@ export default function BlogPostPage({ slug }: { slug: string }) {
             </div>
           </aside>
 
-          <div className="max-w-[68ch] min-w-0" style={{ fontFamily: BLOG_PROSE_FONT }}>
+          <div className="min-w-0" style={{ fontFamily: BLOG_PROSE_FONT }}>
             {post.blocks.map((block, idx) => (
               <BlockRenderer
                 key={idx}

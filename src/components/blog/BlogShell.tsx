@@ -45,7 +45,7 @@ export function BlogShell({
         } as React.CSSProperties
       }
     >
-      <div className="mx-auto w-full max-w-[1280px] px-6 sm:px-10 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:-outline-offset-2 [&_a:focus-visible]:outline-[var(--red)] [&_a:focus-visible]:outline-solid">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[1280px] flex-col px-6 sm:px-10 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:-outline-offset-2 [&_a:focus-visible]:outline-[var(--red)] [&_a:focus-visible]:outline-solid">
         <header
           className={`flex flex-wrap items-center justify-between gap-4 border-b pt-8 pb-4 ${BLOG_CAPS}`}
           style={{ borderColor: BLOG_PAPER.rule, color: BLOG_PAPER.dim }}
@@ -66,7 +66,7 @@ export function BlogShell({
           <div className="flex items-center gap-[2ch]">{rightMeta ?? <span>SMA1LBOY.ME</span>}</div>
         </header>
 
-        <main>{children}</main>
+        <main className="flex-1">{children}</main>
 
         <footer className="mt-20 border-t pt-6 pb-10" style={{ borderColor: BLOG_PAPER.rule }}>
           <div
